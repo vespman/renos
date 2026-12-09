@@ -17,17 +17,17 @@ const DEFAULTS = {
 const TRAJECTORIES = [
   {
     name: "wide-sweep",
-    start: { x: 0, y: 0, yaw: -25 },
-    end: { x: 14, y: -3, yaw: 25 }
+    start: { x: -36, y: 0, yaw: -18 },
+    end: { x: 36, y: -12, yaw: 18 }
   },
   {
     name: "counter-pass",
-    start: { x: 14, y: -3, yaw: 25 },
-    end: { x: -10, y: 5, yaw: -20 }
+    start: { x: 36, y: -12, yaw: 18 },
+    end: { x: -32, y: 18, yaw: -16 }
   },
   {
     name: "return-sweep",
-    start: { x: -10, y: 5, yaw: -20 },
+    start: { x: -32, y: 18, yaw: -16 },
     end: { x: 0, y: 0, yaw: 0 }
   }
 ];
@@ -69,6 +69,46 @@ function angleView(frame, yaw) {
   return result;
 }
 
+function scaleFrame(frame, scale) {
+  const result = {
+    width: Math.round(frame.width * scale),
+    height: Math.round(frame.height * scale),
+    data: new Uint8ClampedArray(Math.round(frame.width * scale) * Math.round(frame.height * scale) * 4)
+  };
+  for (let y = 0; y < result.height; y++) {
+    for (let x = 0; x < result.width; x++) {
+      const source = (Math.floor(y / scale) * frame.width + Math.floor(x / scale)) * 4;
+      const target = (y * result.width + x) * 4;
+      result.data[target] = frame.data[source];
+      result.data[target + 1] = frame.data[source + 1];
+      result.data[target + 2] = frame.data[source + 2];
+      result.data[target + 3] = 255;
+    }
+  }
+  return result;
+}
+
+function cropFrame(frame, centerX, centerY, width, height) {
+  const result = {
+    width,
+    height,
+    data: new Uint8ClampedArray(width * height * 4)
+  };
+  const left = Math.max(0, Math.min(frame.width - width, Math.round(centerX - width / 2)));
+  const top = Math.max(0, Math.min(frame.height - height, Math.round(centerY - height / 2)));
+  for (let y = 0; y < height; y++) {
+    const sourceStart = ((top + y) * frame.width + left) * 4;
+    const targetStart = y * width * 4;
+    result.data.set(frame.data.subarray(sourceStart, sourceStart + width * 4), targetStart);
+  }
+  return result;
+}
+
+function renderCameraFrame(room, pose, width, height) {
+  const viewport = cropFrame(room, room.width / 2 + pose.x, room.height / 2 + pose.y, width, height);
+  return angleView(viewport, pose.yaw);
+}
+
 function ppm(frame) {
   const header = Buffer.from(`P6\n${frame.width} ${frame.height}\n255\n`);
   const pixels = Buffer.alloc(frame.width * frame.height * 3);
@@ -97,6 +137,7 @@ function generate(config = DEFAULTS) {
   const outputDir = path.resolve(config.outputDir);
   const frameCount = config.fps * config.durationSeconds;
   fs.mkdirSync(outputDir, { recursive: true });
+  const room = scaleFrame(sceneAt(config.width, config.height, 0, 0), 1.5);
   const manifest = {
     scene: "simple interior kitchen",
     camera: {
@@ -125,7 +166,7 @@ function generate(config = DEFAULTS) {
       const ratio = frameCount === 1 ? 0 : index / (frameCount - 1);
       const pose = interpolate(trajectory.start, trajectory.end, ratio);
       poses.push({ frame: index, timeSeconds: index / config.fps, ...pose });
-      const frame = angleView(sceneAt(config.width, config.height, pose.x, pose.y), pose.yaw);
+      const frame = renderCameraFrame(room, pose, config.width, config.height);
       fs.writeFileSync(path.join(trajectoryDir, `frame-${String(index).padStart(4, "0")}.ppm`), ppm(frame));
     }
     const videoName = `${trajectory.name}.mp4`;
@@ -149,4 +190,4 @@ if (require.main === module) {
   console.log(`Camera height range: ${manifest.camera.heightMeters.min}-${manifest.camera.heightMeters.max}m`);
 }
 
-module.exports = { DEFAULTS, TRAJECTORIES, generate, interpolate };
+module.exports = { DEFAULTS, TRAJECTORIES, cropFrame, generate, interpolate, renderCameraFrame, scaleFrame };

@@ -40,7 +40,7 @@ Generate three five-second synthetic camera trajectories through the same kitche
 npm run train:kitchen:video
 ```
 
-The videos use a 10 FPS camera proxy at 1.4-1.6 meters above the floor and vary translation and yaw across a wide room sweep, a counter pass, and a return sweep. `manifest.json` describes the camera poses and labeled wall, window, cabinet, counter, and floor surfaces for map-building experiments. These clips are deterministic training proxies; they do not contain real depth, perspective, inertial data, or metric SLAM ground truth, so real camera captures remain necessary for AR validation.
+The videos use a 10 FPS camera proxy at 1.4-1.6 meters above the floor and vary a cropped viewport's position and yaw across a wide room sweep, a counter pass, and a return sweep. Each frame is rendered synchronously before FFmpeg encodes the completed frame sequence. `manifest.json` describes the camera poses and labeled wall, window, cabinet, counter, and floor surfaces for map-building experiments. These clips are deterministic training proxies; they do not contain real depth, perspective, inertial data, or metric SLAM ground truth, so real camera captures remain necessary for AR validation.
 
 #### Fork, experiment, and contribute
 
