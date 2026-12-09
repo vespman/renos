@@ -69,11 +69,13 @@ const WallTracker = (() => {
         }
         candidateMean /= pixels.length;
         const templateMean = tracker.templateMean ?? tracker.template.reduce((sum, value) => sum + value, 0) / tracker.template.length;
-        let error = 0;
+        const errors = [];
         for (let n = 0; n < pixels.length; n++) {
-          error += ((pixels[n] - candidateMean) - (tracker.template[n] - templateMean)) ** 2;
+          errors.push(((pixels[n] - candidateMean) - (tracker.template[n] - templateMean)) ** 2);
         }
-        error /= tracker.template.length;
+        errors.sort((a, b) => a - b);
+        const kept = errors.slice(0, Math.ceil(errors.length * 0.8));
+        const error = kept.reduce((sum, value) => sum + value, 0) / kept.length;
         candidates.push({ x, y, error });
         if (error < best) { best = error; match = { x, y }; }
       }

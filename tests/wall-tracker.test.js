@@ -38,6 +38,18 @@ test("tracks through a uniform lighting shift", () => {
   assert.deepEqual(tracker.update(state, shifted), { x: 3, y: -2 });
 });
 
+test("tracks when a small foreground occlusion covers the patch", () => {
+  const state = tracker.create(frame(), wall);
+  const occluded = frame(3, -2);
+  for (let y = state.y - 2 - 1; y <= state.y - 2 + 1; y++) {
+    for (let x = state.x + 3 - 1; x <= state.x + 3 + 1; x++) {
+      const index = (y * occluded.width + x) * 4;
+      occluded.data[index] = occluded.data[index + 1] = occluded.data[index + 2] = 0;
+    }
+  }
+  assert.deepEqual(tracker.update(state, occluded), { x: 3, y: -2 });
+});
+
 test("rejects textureless walls and lost patches", () => {
   assert.equal(tracker.create(frame(0, 0, true), wall), null);
   const state = tracker.create(frame(), wall);
