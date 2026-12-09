@@ -44,7 +44,7 @@ const WallTracker = (() => {
         const variance = pixels.reduce((sum, value) => sum + (value - mean) ** 2, 0) / pixels.length;
         if (variance > bestVariance) {
           bestVariance = variance;
-          best = { x, y, template: pixels };
+          best = { x, y, template: pixels, templateMean: mean };
         }
       }
     }
@@ -58,11 +58,20 @@ const WallTracker = (() => {
     const candidates = [];
     for (let y = Math.max(radius, tracker.y - search); y <= Math.min(image.height - radius - 1, tracker.y + search); y++) {
       for (let x = Math.max(radius, tracker.x - search); x <= Math.min(image.width - radius - 1, tracker.x + search); x++) {
-        let error = 0, n = 0;
+        const pixels = [];
+        let candidateMean = 0;
         for (let dy = -radius; dy <= radius; dy++) {
           for (let dx = -radius; dx <= radius; dx++) {
-            error += (values[(y + dy) * image.width + x + dx] - tracker.template[n++]) ** 2;
+            const value = values[(y + dy) * image.width + x + dx];
+            pixels.push(value);
+            candidateMean += value;
           }
+        }
+        candidateMean /= pixels.length;
+        const templateMean = tracker.templateMean ?? tracker.template.reduce((sum, value) => sum + value, 0) / tracker.template.length;
+        let error = 0;
+        for (let n = 0; n < pixels.length; n++) {
+          error += ((pixels[n] - candidateMean) - (tracker.template[n] - templateMean)) ** 2;
         }
         error /= tracker.template.length;
         candidates.push({ x, y, error });

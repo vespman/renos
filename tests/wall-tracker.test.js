@@ -26,6 +26,18 @@ test("tracks a distinctive wall patch moving in the frame", () => {
   assert.deepEqual(tracker.update(state, frame(6, -1)), { x: 6, y: -1 });
 });
 
+test("tracks through a uniform lighting shift", () => {
+  const original = frame();
+  const state = tracker.create(original, wall);
+  const shifted = frame(3, -2);
+  for (let i = 0; i < shifted.data.length; i += 4) {
+    shifted.data[i] = Math.min(255, shifted.data[i] + 30);
+    shifted.data[i + 1] = Math.min(255, shifted.data[i + 1] + 30);
+    shifted.data[i + 2] = Math.min(255, shifted.data[i + 2] + 30);
+  }
+  assert.deepEqual(tracker.update(state, shifted), { x: 3, y: -2 });
+});
+
 test("rejects textureless walls and lost patches", () => {
   assert.equal(tracker.create(frame(0, 0, true), wall), null);
   const state = tracker.create(frame(), wall);
