@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "check": "node --check app.js && node --check wall.js && node --check wall-tracker.js && node --check verify.js",
-    "test": "node --test tests/wall-tracker.test.js tests/kitchen-training.test.js && playwright test",
-    "train:kitchen": "node tools/kitchen-training.js"
+    "test": "node --test tests/wall-tracker.test.js tests/kitchen-training.test.js tests/kitchen-video.test.js && playwright test",
+    "train:kitchen": "node tools/kitchen-training.js",
+    "train:kitchen:video": "node tools/kitchen-video.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
