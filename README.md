@@ -24,6 +24,16 @@ These are deterministic implementation checks, not a measured confidence score f
 
 The site and tracker are client-side JavaScript; no API key or server is needed. `wall.html` defines the selection and glowup controls, `wall.js` handles local video decoding, rendering and downloads, and `wall-tracker.js` selects a textured patch and searches nearby pixels for a translation. Coordinates and offsets in the sidecar are in the downscaled canvas's pixels. To experiment, change the patch radius, search range, texture and match thresholds in `wall-tracker.js`, then run `npm run check` and `npm test`. Add deterministic motion and tracking-loss tests before changing the algorithm; exercise the complete upload and download flow on a real phone as well. A future perspective-aware approach needs multiple independent features and a robust homography with outlier rejection; mapping an entire room requires substantially more than this tracker. Preserve on-device processing and make any new network requests explicit.
 
+### Local kitchen training workflow
+
+Generate a deterministic synthetic kitchen sequence and benchmark the current translation tracker with:
+
+```text
+npm run train:kitchen
+```
+
+The command writes PPM frames and `manifest.json` under `training/kitchen`. The scene includes a wall, window, cabinets, counter, sink, and oven so changes to texture selection and motion rejection can be measured without committing camera footage. Customize the output with `--frames`, `--width`, `--height`, or `--output-dir`; the generated files are local training artifacts and should not be committed. This workflow tests translation-only tracking and blank-frame rejection; it is not a substitute for perspective-aware SLAM, depth, occlusion, or physical-device validation.
+
 #### Fork, experiment, and contribute
 
 1. Fork the repository on GitHub, create a branch in your fork, and install the test dependencies using the commands below. To publish your own version, enable Pages in your fork's settings and select your branch and root directory.
