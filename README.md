@@ -8,6 +8,16 @@ To try the controls without a camera, choose **Try an online demo**. This plays 
 
 If you share a recording made from the online demo, follow the source license, including attribution, indicating changes, and sharing adaptations under the same license. The separate JSON file includes attribution and the recorded settings; keep that information with any shared recording. Recordings omit the source audio. The overlay still does not track surfaces, including on iPhone.
 
+## Experimental single-wall glowup
+
+Open **Try a post-capture single-wall glowup**, select a local video of at most 15 seconds, and mark four corners in order around one wall on the first frame. Choose a paint color and strength, then render. The optional **Sunlit city** style adds an original warm, saturated game-like color grade, not borrowed game textures. Use a slow, well-lit clip with a distinct texture on the wall that remains visible. Processing happens locally after selection, but encoding currently plays the clip at its normal speed and requires the page to remain visible. Successful rendering downloads a silent, at-most-320-pixel video and a JSON sidecar with the selected corners, style, color, and per-frame offsets. Allow both downloads.
+
+This is **not SLAM**: a single image patch follows approximate 2D translation, not camera pose, wall edges, rotation, perspective, depth, occlusion, or a house layout. Similar textures, moving objects, and light changes can still cause incorrect tracking; inspect every output. The renderer discards the output on detected loss or skipped frames, but this is not a guarantee of accuracy. Textureless walls will be rejected. Browser video codec and recording support vary, and iPhone Chrome has not been validated.
+
+### Remixing the tracker
+
+The site and tracker are client-side JavaScript; no API key or server is needed. `wall.html` defines the selection and glowup controls, `wall.js` handles local video decoding, rendering and downloads, and `wall-tracker.js` selects a textured patch and searches nearby pixels for a translation. Coordinates and offsets in the sidecar are in the downscaled canvas's pixels. To experiment, change the patch radius, search range, texture and match thresholds in `wall-tracker.js`, then run `npm run check` and `npm test`. Add deterministic motion and tracking-loss tests before changing the algorithm; exercise the complete upload and download flow on a real phone as well. A future perspective-aware approach needs multiple independent features and a robust homography with outlier rejection; mapping an entire room requires substantially more than this tracker. Preserve on-device processing and make any new network requests explicit.
+
 ## Run and publish
 
 No build or database is required to run the site. Serve this directory over HTTPS, or locally with `python3 -m http.server 8000` and visit `http://localhost:8000`. Camera access requires a secure context and user permission. On GitHub, enable Pages in repository settings, choose **Deploy from a branch**, and select the desired branch and root directory. The site uses relative paths and works under a GitHub Pages project URL.

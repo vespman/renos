@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "check": "node --check app.js",
-    "test": "playwright test"
+    "check": "node --check app.js && node --check wall.js && node --check wall-tracker.js",
+    "test": "node --test tests/wall-tracker.test.js && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
