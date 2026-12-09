@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 import cv2
@@ -52,6 +53,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dino-model", default="IDEA-Research/grounding-dino-tiny")
     parser.add_argument("--sam-model", default="facebook/sam-vit-base")
     parser.add_argument("--coach-config", type=Path, default=Path("training/private-coaching/skill.json"))
+    parser.add_argument("--registry", type=Path, default=Path("training/private-coaching/registry.json"))
     return parser.parse_args()
 
 
@@ -105,6 +107,40 @@ def load_coach(path: Path) -> dict:
     return coach
 
 
+def load_registry(path: Path) -> dict:
+    if path.exists():
+        registry = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        registry = {"schemaVersion": 1, "private": True, "entries": [], "runs": []}
+    if registry.get("private") is not True:
+        raise RuntimeError(f"Model registry must remain private: {path}")
+    return registry
+
+
+def register(registry: dict, entry: dict) -> None:
+    identity = (entry["kind"], entry["id"])
+    registry["entries"] = [
+        existing for existing in registry["entries"]
+        if (existing.get("kind"), existing.get("id")) != identity
+    ]
+    registry["entries"].append(entry)
+
+
+def discover_model_artifacts(root: Path) -> list[dict]:
+    suffixes = {".pt", ".pth", ".onnx", ".safetensors", ".bin"}
+    return [
+        {
+            "kind": "model-artifact",
+            "id": file.as_posix(),
+            "path": file.as_posix(),
+            "sizeBytes": file.stat().st_size,
+        }
+        for file in root.rglob("*")
+        if file.is_file() and file.suffix.lower() in suffixes
+    ]
+
+
 def detect(dino_processor, dino_model, image: Image.Image, prompts: str, target_device):
     inputs = dino_processor(images=image, text=prompts, return_tensors="pt").to(target_device)
     with torch.inference_mode():
@@ -146,7 +182,26 @@ def run(args: argparse.Namespace) -> dict:
     target_device = device()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     coach = load_coach(args.coach_config)
+    registry = load_registry(args.registry)
     quality = coach["quality"]
+    register(registry, {
+        "kind": "coaching-skill",
+        "id": coach["name"],
+        "path": args.coach_config.as_posix(),
+        "private": True,
+    })
+    register(registry, {
+        "kind": "model",
+        "id": args.dino_model,
+        "role": "open-vocabulary-detector",
+        "source": "huggingface",
+    })
+    register(registry, {
+        "kind": "model",
+        "id": args.sam_model,
+        "role": "prompted-segmenter",
+        "source": "huggingface",
+    })
     dino_processor = AutoProcessor.from_pretrained(args.dino_model)
     dino_model = AutoModelForZeroShotObjectDetection.from_pretrained(args.dino_model).to(target_device)
     sam_processor = SamProcessor.from_pretrained(args.sam_model)
@@ -190,8 +245,20 @@ def run(args: argparse.Namespace) -> dict:
     }
     output = args.output_dir / "annotations.json"
     output.write_text(json.dumps(annotations, indent=2) + "\n", encoding="utf-8")
+    for artifact in discover_model_artifacts(args.output_dir):
+        register(registry, artifact)
+    registry["runs"].append({
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "output": args.output_dir.as_posix(),
+        "annotations": output.as_posix(),
+        "frames": sum(len(video["frames"]) for video in annotations["videos"]),
+        "objects": sum(len(frame["objects"]) for video in annotations["videos"] for frame in video["frames"]),
+    })
+    args.registry.parent.mkdir(parents=True, exist_ok=True)
+    args.registry.write_text(json.dumps(registry, indent=2) + "\n", encoding="utf-8")
     (args.output_dir / "coaching-run.json").write_text(json.dumps({
         "profile": args.coach_config.as_posix(),
+        "registry": args.registry.as_posix(),
         "private": True,
         "videos": len(annotations["videos"]),
         "frames": sum(len(video["frames"]) for video in annotations["videos"]),
