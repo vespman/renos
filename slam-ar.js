@@ -155,4 +155,6 @@ function update(state, image) {
   };
 }
 
-module.exports = { create, update };
+const api = { create, update };
+if (typeof module !== "undefined" && module.exports) module.exports = api;
+else globalThis.SlamAR = api;

@@ -46,6 +46,8 @@ The videos use a 10 FPS camera proxy at 1.4-1.6 meters above the floor and vary 
 
 `slam-ar.js` is an independent multi-feature planar tracker for experimentation. It detects high-variance wall features, matches local mean-centered patches across frames, rejects ambiguous matches, and estimates a robust 2D similarity pose from the inliers. It is intentionally separate from `wall-tracker.js`; it does not claim full 3D SLAM, depth, loop closure, or camera-inertial fusion. Use `npm test` to run its deterministic translation, lighting-shift, and tracking-loss checks before connecting it to the renderer.
 
+Open `slam-ar-demo.html` over localhost or HTTPS to load a kitchen clip, mark the window corners, and see a green tracked overlay with calibrated width and height in meters. Enter the window's known dimensions first; RGB video alone cannot recover metric scale.
+
 #### Fork, experiment, and contribute
 
 1. Fork the repository on GitHub, create a branch in your fork, and install the test dependencies using the commands below. To publish your own version, enable Pages in your fork's settings and select your branch and root directory.
