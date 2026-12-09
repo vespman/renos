@@ -42,6 +42,10 @@ npm run train:kitchen:video
 
 The videos use a 10 FPS camera proxy at 1.4-1.6 meters above the floor and vary a cropped viewport's position and yaw across a wide room sweep, a counter pass, and a return sweep. Each frame is rendered synchronously before FFmpeg encodes the completed frame sequence. `manifest.json` describes the camera poses and labeled wall, window, cabinet, counter, and floor surfaces for map-building experiments. These clips are deterministic training proxies; they do not contain real depth, perspective, inertial data, or metric SLAM ground truth, so real camera captures remain necessary for AR validation.
 
+### Independent SLAM/AR logic
+
+`slam-ar.js` is an independent multi-feature planar tracker for experimentation. It detects high-variance wall features, matches local mean-centered patches across frames, rejects ambiguous matches, and estimates a robust 2D similarity pose from the inliers. It is intentionally separate from `wall-tracker.js`; it does not claim full 3D SLAM, depth, loop closure, or camera-inertial fusion. Use `npm test` to run its deterministic translation, lighting-shift, and tracking-loss checks before connecting it to the renderer.
+
 #### Fork, experiment, and contribute
 
 1. Fork the repository on GitHub, create a branch in your fork, and install the test dependencies using the commands below. To publish your own version, enable Pages in your fork's settings and select your branch and root directory.
