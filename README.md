@@ -34,6 +34,14 @@ npm run train:kitchen
 
 The command writes PPM frames and `manifest.json` under `training/kitchen`. The scene includes a wall, window, cabinets, counter, sink, and oven so changes to texture selection and motion rejection can be measured without committing camera footage. Customize the output with `--frames`, `--width`, `--height`, or `--output-dir`; the generated files are local training artifacts and should not be committed. This workflow tests translation-only tracking and blank-frame rejection; it is not a substitute for perspective-aware SLAM, depth, occlusion, or physical-device validation.
 
+Run the unattended layout/material training loop with:
+
+```text
+npm run train:kitchen:loop
+```
+
+The loop cycles through five deterministic kitchen scenes with smaller windows and cabinets plus changed paint colors and cabinet material textures. It runs 25 sessions (five sessions per scene), writes each session's frames and manifest below `training/kitchen-loop`, and fails unless all 25 sessions track every motion frame and reject the blank frame. No manual labels or user-provided annotations are used; these are synthetic tracker-training proxies, not physically accurate simulator ground truth.
+
 Generate three five-second synthetic camera trajectories through the same kitchen with:
 
 ```text

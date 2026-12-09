@@ -11,6 +11,14 @@ const DEFAULTS = {
   outputDir: path.join("training", "kitchen")
 };
 
+const SCENE_VARIANTS = [
+  { id: "warm-small", paint: [207, 194, 172], material: [134, 101, 75], windowScale: 0.78, cabinetScale: 0.84, texture: 1 },
+  { id: "sage-small", paint: [166, 190, 170], material: [93, 112, 99], windowScale: 0.82, cabinetScale: 0.78, texture: 2 },
+  { id: "blue-compact", paint: [164, 183, 202], material: [112, 92, 75], windowScale: 0.74, cabinetScale: 0.82, texture: 3 },
+  { id: "sand-matte", paint: [199, 183, 151], material: [151, 126, 91], windowScale: 0.80, cabinetScale: 0.76, texture: 4 },
+  { id: "rose-finegrain", paint: [196, 166, 168], material: [118, 88, 83], windowScale: 0.76, cabinetScale: 0.80, texture: 5 }
+];
+
 function options(args) {
   const result = { ...DEFAULTS };
   for (let i = 0; i < args.length; i++) {
@@ -53,40 +61,54 @@ function line(frame, x0, y0, x1, y1, color) {
   }
 }
 
-function sceneAt(width, height, offsetX, offsetY) {
+function sceneAt(width, height, offsetX, offsetY, variant = SCENE_VARIANTS[0]) {
   const frame = image(width, height);
   const world = (x, y) => [x + offsetX, y + offsetY];
+  const paint = variant.paint ?? SCENE_VARIANTS[0].paint;
+  const material = variant.material ?? SCENE_VARIANTS[0].material;
+  const windowScale = variant.windowScale ?? 1;
+  const cabinetScale = variant.cabinetScale ?? 1;
+  const texture = variant.texture ?? 1;
   rectangle(frame, 0, 0, width - 1, height - 1, [38, 42, 48]);
 
   const [wallX0, wallY0] = world(24, 20);
   const [wallX1, wallY1] = world(width - 25, height - 48);
-  rectangle(frame, wallX0, wallY0, wallX1, wallY1, [207, 194, 172]);
+  rectangle(frame, wallX0, wallY0, wallX1, wallY1, paint);
 
   for (let y = 28; y < height - 55; y += 16) {
     for (let x = 32; x < width - 32; x += 16) {
-      const shade = ((x * 17 + y * 31) % 18) - 9;
-      rectangle(frame, ...world(x, y), ...world(x + 1, y + 1), [207 + shade, 194 + shade, 172 + shade]);
+      const shade = ((((x * 17 + y * 31 + texture * 11) % 18) - 9) * texture);
+      rectangle(frame, ...world(x, y), ...world(x + 1, y + 1), paint.map((value) => Math.max(0, Math.min(255, value + shade))));
     }
   }
   for (let y = 30; y < height - 57; y++) {
     for (let x = 34; x < width - 34; x++) {
-      const grain = ((x * 37 + y * 71 + x * y * 13) % 97) - 48;
-      setPixel(frame, ...world(x, y), 207 + grain, 194 + grain, 172 + grain);
+      const grain = ((((x * 37 + y * 71 + x * y * 13 + texture * 17) % 97) - 48) * texture);
+      setPixel(frame, ...world(x, y), ...paint.map((value) => Math.max(0, Math.min(255, value + grain))));
     }
   }
 
   rectangle(frame, ...world(42, 108), ...world(278, 177), [72, 82, 88]);
   rectangle(frame, ...world(42, 104), ...world(278, 112), [112, 119, 116]);
-  rectangle(frame, ...world(55, 119), ...world(120, 171), [134, 101, 75]);
-  rectangle(frame, ...world(132, 119), ...world(197, 171), [134, 101, 75]);
-  rectangle(frame, ...world(209, 119), ...world(265, 171), [134, 101, 75]);
+  const cabinetTop = 145 - Math.round(26 * cabinetScale);
+  const cabinetBottom = 145 + Math.round(26 * cabinetScale);
+  const cabinetColor = material.map((value) => Math.max(0, Math.min(255, value + texture * 3)));
+  rectangle(frame, ...world(55, cabinetTop), ...world(120, cabinetBottom), cabinetColor);
+  rectangle(frame, ...world(132, cabinetTop), ...world(197, cabinetBottom), cabinetColor);
+  rectangle(frame, ...world(209, cabinetTop), ...world(265, cabinetBottom), cabinetColor);
   line(frame, ...world(128, 119), ...world(128, 171), [45, 50, 54]);
   line(frame, ...world(205, 119), ...world(205, 171), [45, 50, 54]);
 
-  rectangle(frame, ...world(95, 40), ...world(224, 96), [104, 151, 174]);
-  rectangle(frame, ...world(101, 46), ...world(218, 90), [153, 202, 220]);
-  line(frame, ...world(159, 46), ...world(159, 90), [91, 135, 155]);
-  line(frame, ...world(101, 68), ...world(218, 68), [91, 135, 155]);
+  const windowWidth = Math.round(129 * windowScale);
+  const windowHeight = Math.round(57 * windowScale);
+  const windowX0 = 159 - Math.floor(windowWidth / 2);
+  const windowY0 = 68 - Math.floor(windowHeight / 2);
+  const windowX1 = windowX0 + windowWidth;
+  const windowY1 = windowY0 + windowHeight;
+  rectangle(frame, ...world(windowX0, windowY0), ...world(windowX1, windowY1), [104, 151, 174]);
+  rectangle(frame, ...world(windowX0 + 6, windowY0 + 6), ...world(windowX1 - 6, windowY1 - 6), [153, 202, 220]);
+  line(frame, ...world(Math.round((windowX0 + windowX1) / 2), windowY0 + 6), ...world(Math.round((windowX0 + windowX1) / 2), windowY1 - 6), [91, 135, 155]);
+  line(frame, ...world(windowX0 + 6, Math.round((windowY0 + windowY1) / 2)), ...world(windowX1 - 6, Math.round((windowY0 + windowY1) / 2)), [91, 135, 155]);
 
   rectangle(frame, ...world(232, 62), ...world(263, 103), [164, 164, 154]);
   rectangle(frame, ...world(237, 68), ...world(258, 96), [52, 58, 61]);
@@ -117,6 +139,7 @@ function writeFrame(outputDir, index, frame) {
 }
 
 function run(config = DEFAULTS) {
+  const variant = config.variant ?? SCENE_VARIANTS[0];
   const outputDir = path.resolve(config.outputDir);
   fs.mkdirSync(outputDir, { recursive: true });
   const wall = [
@@ -129,14 +152,14 @@ function run(config = DEFAULTS) {
     x: index * 2,
     y: Math.round(index * 0.8)
   }));
-  const first = sceneAt(config.width, config.height, 0, 0);
+  const first = sceneAt(config.width, config.height, 0, 0, variant);
   const tracker = WallTracker.create(first, wall);
   if (!tracker) throw new Error("Could not initialize wall tracker on the kitchen scene");
 
   const samples = [{ file: writeFrame(outputDir, 0, first), offset: offsets[0] }];
   const errors = [];
   for (let index = 1; index < offsets.length; index++) {
-    const frame = sceneAt(config.width, config.height, offsets[index].x, offsets[index].y);
+    const frame = sceneAt(config.width, config.height, offsets[index].x, offsets[index].y, variant);
     const observed = WallTracker.update(tracker, frame);
     const expected = offsets[index];
     if (!observed) {
@@ -151,7 +174,7 @@ function run(config = DEFAULTS) {
     }
     samples.push({ file: writeFrame(outputDir, index, frame), offset: expected });
   }
-  const lostFrame = sceneAt(config.width, config.height, offsets.at(-1).x, offsets.at(-1).y);
+  const lostFrame = sceneAt(config.width, config.height, offsets.at(-1).x, offsets.at(-1).y, variant);
   lostFrame.data.fill(128);
   const lostFrameResult = WallTracker.update(tracker, lostFrame);
   const successful = errors.filter((entry) => entry.observed);
@@ -160,6 +183,14 @@ function run(config = DEFAULTS) {
     : null;
   const report = {
     scene: "simple interior kitchen",
+    variant: variant.id ?? "custom",
+    layout: {
+      windowScale: variant.windowScale ?? 1,
+      cabinetScale: variant.cabinetScale ?? 1,
+      paint: variant.paint,
+      material: variant.material,
+      texture: variant.texture ?? 1
+    },
     generatedAt: new Date().toISOString(),
     width: config.width,
     height: config.height,
@@ -185,4 +216,4 @@ if (require.main === module) {
   console.log(`Blank-frame rejection: ${report.tracking.blankFrameRejected ? "passed" : "failed"}`);
 }
 
-module.exports = { DEFAULTS, sceneAt, run };
+module.exports = { DEFAULTS, SCENE_VARIANTS, sceneAt, run };
