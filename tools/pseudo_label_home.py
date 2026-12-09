@@ -54,6 +54,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sam-model", default="facebook/sam-vit-base")
     parser.add_argument("--coach-config", type=Path, default=Path("training/private-coaching/skill.json"))
     parser.add_argument("--registry", type=Path, default=Path("training/private-coaching/registry.json"))
+    parser.add_argument("--wireframe", type=Path)
     return parser.parse_args()
 
 
@@ -116,6 +117,17 @@ def load_registry(path: Path) -> dict:
     if registry.get("private") is not True:
         raise RuntimeError(f"Model registry must remain private: {path}")
     return registry
+
+
+def load_wireframe(path: Path | None) -> dict | None:
+    if path is None:
+        return None
+    wireframe = json.loads(path.read_text(encoding="utf-8"))
+    if (wireframe.get("schemaVersion") != 1 or wireframe.get("type") != "wireframe-point-cloud" or
+            wireframe.get("units") != "meters" or not wireframe.get("points") or
+            not wireframe.get("edges") or not wireframe.get("surfaces")):
+        raise RuntimeError(f"Unsupported wireframe point-cloud metadata: {path}")
+    return wireframe
 
 
 def register(registry: dict, entry: dict) -> None:
@@ -183,6 +195,7 @@ def run(args: argparse.Namespace) -> dict:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     coach = load_coach(args.coach_config)
     registry = load_registry(args.registry)
+    wireframe = load_wireframe(args.wireframe)
     quality = coach["quality"]
     register(registry, {
         "kind": "coaching-skill",
@@ -196,6 +209,15 @@ def run(args: argparse.Namespace) -> dict:
         "role": "open-vocabulary-detector",
         "source": "huggingface",
     })
+    if wireframe is not None:
+        register(registry, {
+            "kind": "wireframe-point-cloud",
+            "id": args.wireframe.as_posix(),
+            "path": args.wireframe.as_posix(),
+            "units": wireframe["units"],
+            "points": len(wireframe["points"]),
+            "observations": len(wireframe.get("observations", [])),
+        })
     register(registry, {
         "kind": "model",
         "id": args.sam_model,
@@ -243,6 +265,8 @@ def run(args: argparse.Namespace) -> dict:
         "quality": quality,
         "manual_labels": False,
     }
+    if wireframe is not None:
+        annotations["wireframe"] = wireframe
     output = args.output_dir / "annotations.json"
     output.write_text(json.dumps(annotations, indent=2) + "\n", encoding="utf-8")
     for artifact in discover_model_artifacts(args.output_dir):

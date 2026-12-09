@@ -8,12 +8,14 @@ const status = document.getElementById("slam-status");
 const placeholder = document.getElementById("slam-placeholder");
 const widthInput = document.getElementById("window-width");
 const heightInput = document.getElementById("window-height");
+const wireframeDownload = document.getElementById("wireframe-download");
 let sourceUrl = null;
 let ready = false;
 let corners = [];
 let tracker = null;
 let referenceSize = null;
 let running = false;
+let wireframe = null;
 
 function drawCorners() {
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -33,6 +35,17 @@ function drawCorners() {
     context.arc(point.x, point.y, 4, 0, Math.PI * 2);
     context.fill();
   }
+
+  wireframeDownload.addEventListener("click", () => {
+    if (!wireframe) return;
+    const blob = new Blob([JSON.stringify(wireframe, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "window-wireframe-pointcloud.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  });
 }
 
 function transformed(point, matrix) {
@@ -40,6 +53,8 @@ function transformed(point, matrix) {
     x: matrix[0] * point.x + matrix[2] * point.y + matrix[4],
     y: matrix[1] * point.x + matrix[3] * point.y + matrix[5]
   };
+  wireframe = WireframePointCloud.createWindow(Number(widthInput.value), Number(heightInput.value));
+  wireframeDownload.disabled = false;
 }
 
 function distance(a, b) {
@@ -81,7 +96,14 @@ function render() {
   if (!running) return;
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
   const pose = tracker && SlamAR.update(tracker, context.getImageData(0, 0, canvas.width, canvas.height));
-  if (pose) drawOverlay(pose);
+  if (pose) {
+    WireframePointCloud.addObservation(wireframe, {
+      timeMs: video.currentTime * 1000,
+      inliers: pose.inliers.length,
+      matrix: pose.matrix
+    });
+    drawOverlay(pose);
+  }
   else status.textContent = "Tracking lost. Stop and choose a steadier clip with visible window texture.";
   if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(render);
   else requestAnimationFrame(render);
