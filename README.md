@@ -1,1 +1,17 @@
-# renos
+# Renos
+
+A static, no-database home refresh sketchpad for a phone or desktop browser. Open the GitHub Pages site over HTTPS, allow the camera, and use the live canvas to adjust brightness and color. Tap three or more corners to sketch a paint overlay, then select **Fill surface**. The shape stays fixed on the screen: clear and redraw it after moving the camera. This is a 2D concept preview, not realistic, surface-tracked AR; it does not detect walls, preserve occlusion or lighting, or place products in 3D.
+
+Use **Start recording** and **Stop & save** to download the processed video and a separate JSON sidecar containing timestamped preview settings and normalized surface points. Allow multiple downloads if the browser asks. The browser chooses the supported video format; recording may not be available on every device. No audio is captured. Files are not automatically saved, uploaded, or recoverable by the site. The room selector filters example links locally and resets on reload.
+
+## Run and publish
+
+No build or database is required. Serve this directory over HTTPS, or locally with `python3 -m http.server 8000` and visit `http://localhost:8000`. Camera access requires a secure context and user permission. On GitHub, enable Pages in repository settings, choose **Deploy from a branch**, and select the desired branch and root directory. The site uses relative paths and works under a GitHub Pages project URL. `npm run check` checks JavaScript syntax; no packages need to be installed.
+
+## Privacy and integration options
+
+- The camera and canvas processing stay in the browser. Downloading, sharing, or opening an external product link is a user action; the destination may collect data under its own policies. Example links are not paid placements, and there is no ad network or affiliate tracking in this prototype.
+- The site does **not** access Facebook search history or likes. A static site cannot legitimately retrieve a person's general Facebook browsing or search history. Meta's [Graph API](https://developers.facebook.com/docs/graph-api/) exposes only permitted data under its current permissions, consent, app review, and platform rules; do not assume likes are available. An explicit, local preference questionnaire or a user-supplied export is a more practical starting point. Never embed app secrets or access tokens in a Pages site.
+- For actual surface-aware AR, evaluate [WebXR hit testing](https://www.w3.org/TR/webxr-hit-test-1/) on supported devices, or native [ARCore](https://developers.google.com/ar) and [ARKit](https://developer.apple.com/augmented-reality/arkit/) for plane tracking, depth, occlusion, and lighting. Support varies by device and browser; realistic remodeling also needs surface segmentation, calibrated materials, and licensed 3D product assets. This prototype does not implement these capabilities.
+- For product discovery, evaluate retailer or manufacturer product feeds and approved affiliate programs (for example, [Kohler](https://www.kohler.com/) and [GE Appliances](https://www.geappliances.com/)), subject to their access terms, asset licenses, and inventory coverage. A curated static catalog can work without a database; dynamic feeds may need a secure backend or build-time publishing.
+- For monetization, evaluate [Google AdSense](https://www.google.com/adsense/start/) or approved affiliate links. Ad networks can introduce third-party requests, cookies, consent requirements, and targeting restrictions; disclose sponsored placements and obtain any required consent before loading them. Never send camera frames, edit metadata, or sensitive in-home information to an ad provider. Server-side integrations and secret-bearing APIs require infrastructure beyond GitHub Pages.
