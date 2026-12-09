@@ -21,6 +21,25 @@ DEFAULT_PROMPTS = (
     "window. door. wall. cabinet. countertop. sink. stove. oven. refrigerator. "
     "table. chair. sofa. lamp. television. bed. shelf. appliance."
 )
+DEFAULT_COACH = {
+    "schemaVersion": 1,
+    "name": "renos-local-home-coach",
+    "private": True,
+    "storage": "local-only",
+    "objective": "Coach automatic household-object labels for local SLAM/AR mapping.",
+    "prompts": DEFAULT_PROMPTS,
+    "quality": {
+        "minDetectionScore": 0.25,
+        "minMaskAreaPixels": 25,
+        "maxObjectsPerFrame": 64,
+    },
+    "rules": [
+        "Prefer temporally stable labels over isolated detections.",
+        "Reject tiny masks and low-confidence boxes.",
+        "Keep camera frames, labels, and run metrics on the local workstation.",
+        "Do not upload frames, masks, prompts, or coaching history.",
+    ],
+}
 
 
 def parse_args() -> argparse.Namespace:
@@ -32,6 +51,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--prompts", default=DEFAULT_PROMPTS)
     parser.add_argument("--dino-model", default="IDEA-Research/grounding-dino-tiny")
     parser.add_argument("--sam-model", default="facebook/sam-vit-base")
+    parser.add_argument("--coach-config", type=Path, default=Path("training/private-coaching/skill.json"))
     return parser.parse_args()
 
 
@@ -71,6 +91,18 @@ def rle(mask) -> list[int]:
         run += 1
     counts.append(run)
     return counts
+
+
+def load_coach(path: Path) -> dict:
+    if path.exists():
+        coach = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        coach = DEFAULT_COACH.copy()
+        path.write_text(json.dumps(coach, indent=2) + "\n", encoding="utf-8")
+    if coach.get("private") is not True or coach.get("storage") != "local-only":
+        raise RuntimeError(f"Coaching profile must remain private and local-only: {path}")
+    return coach
 
 
 def detect(dino_processor, dino_model, image: Image.Image, prompts: str, target_device):
@@ -113,6 +145,8 @@ def segment(sam_processor, sam_model, image: Image.Image, boxes, target_device):
 def run(args: argparse.Namespace) -> dict:
     target_device = device()
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    coach = load_coach(args.coach_config)
+    quality = coach["quality"]
     dino_processor = AutoProcessor.from_pretrained(args.dino_model)
     dino_model = AutoModelForZeroShotObjectDetection.from_pretrained(args.dino_model).to(target_device)
     sam_processor = SamProcessor.from_pretrained(args.sam_model)
@@ -136,16 +170,33 @@ def run(args: argparse.Namespace) -> dict:
             objects = []
             for index, box in enumerate(boxes):
                 mask = masks["masks"][index] if index < len(masks["masks"]) else None
+                score = float(detections["scores"][index])
+                if mask is not None and (score < quality["minDetectionScore"] or int(mask.sum()) < quality["minMaskAreaPixels"]):
+                    continue
                 objects.append({
                     "label": str(detections["labels"][index]),
-                    "score": float(detections["scores"][index]),
+                    "score": score,
                     "box_xyxy": box,
                     "mask": {"size": list(mask.shape), "counts": rle(mask)} if mask is not None else None,
                 })
+            objects = sorted(objects, key=lambda item: item["score"], reverse=True)[:quality["maxObjectsPerFrame"]]
             video_record["frames"].append({"frame": frame_index, "objects": objects})
         annotations["videos"].append(video_record)
+    annotations["coaching"] = {
+        "profile": args.coach_config.as_posix(),
+        "private": True,
+        "quality": quality,
+        "manual_labels": False,
+    }
     output = args.output_dir / "annotations.json"
     output.write_text(json.dumps(annotations, indent=2) + "\n", encoding="utf-8")
+    (args.output_dir / "coaching-run.json").write_text(json.dumps({
+        "profile": args.coach_config.as_posix(),
+        "private": True,
+        "videos": len(annotations["videos"]),
+        "frames": sum(len(video["frames"]) for video in annotations["videos"]),
+        "objects": sum(len(frame["objects"]) for video in annotations["videos"] for frame in video["frames"]),
+    }, indent=2) + "\n", encoding="utf-8")
     return annotations
 
 

@@ -58,6 +58,8 @@ python tools/pseudo_label_home.py --input-dir training/kitchen-video
 
 The output is `training/pseudo-labels/annotations.json`. It is intended for automatic coaching of the SLAM/AR map; inspect confidence scores before using labels for supervised fine-tuning. SAM 3 remains an optional higher-capability replacement via `--sam-model facebook/sam3`, but its Hugging Face checkpoint is gated and requires approved access/token authentication.
 
+Each run also creates `training/private-coaching/skill.json` if it does not exist. This local-only coaching skill stores the household prompt set, confidence/mask quality gates, and privacy rules used to accept pseudo-labels. Its generated `coaching-run.json` metrics stay beside the local annotations; the entire private coaching directory is ignored by Git and is never sent to GitHub.
+
 #### Fork, experiment, and contribute
 
 1. Fork the repository on GitHub, create a branch in your fork, and install the test dependencies using the commands below. To publish your own version, enable Pages in your fork's settings and select your branch and root directory.
