@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "check": "node --check app.js && node --check wall.js && node --check wall-tracker.js",
+    "check": "node --check app.js && node --check wall.js && node --check wall-tracker.js && node --check verify.js",
     "test": "node --test tests/wall-tracker.test.js && playwright test"
   },
   "devDependencies": {
