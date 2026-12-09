@@ -18,6 +18,14 @@ This is **not SLAM**: a single image patch follows approximate 2D translation, n
 
 The site and tracker are client-side JavaScript; no API key or server is needed. `wall.html` defines the selection and glowup controls, `wall.js` handles local video decoding, rendering and downloads, and `wall-tracker.js` selects a textured patch and searches nearby pixels for a translation. Coordinates and offsets in the sidecar are in the downscaled canvas's pixels. To experiment, change the patch radius, search range, texture and match thresholds in `wall-tracker.js`, then run `npm run check` and `npm test`. Add deterministic motion and tracking-loss tests before changing the algorithm; exercise the complete upload and download flow on a real phone as well. A future perspective-aware approach needs multiple independent features and a robust homography with outlier rejection; mapping an entire room requires substantially more than this tracker. Preserve on-device processing and make any new network requests explicit.
 
+#### Fork, experiment, and contribute
+
+1. Fork the repository on GitHub, create a branch in your fork, and install the test dependencies using the commands below. To publish your own version, enable Pages in your fork's settings and select your branch and root directory.
+2. Change the tracker or renderer in your fork. Add synthetic, reproducible cases in `tests/wall-tracker.test.js` and browser coverage in `tests/wall.spec.js`, including tracking loss and cases where an incorrect overlay must not be saved. Run `npm run check` and `npm test`; describe accuracy, performance, and known failure cases, including physical iPhone Chrome results when available.
+3. If you want to share an improvement, open a pull request from your fork to the original repository. Improvements remain in your fork until reviewed and merged; forks do not automatically exchange code, tracking results, or videos.
+
+Do not commit home videos, generated glowups, personal metadata, or credentials to a public fork. Use synthetic fixtures or media you have permission to share, with any required attribution. The repository currently has no explicit open-source license; GitHub's fork feature does not itself grant a general license to reuse or redistribute the code outside GitHub. The owner should choose and add a license before offering broader remix rights. Third-party media retains its own license.
+
 ## Run and publish
 
 No build or database is required to run the site. Serve this directory over HTTPS, or locally with `python3 -m http.server 8000` and visit `http://localhost:8000`. Camera access requires a secure context and user permission. On GitHub, enable Pages in repository settings, choose **Deploy from a branch**, and select the desired branch and root directory. The site uses relative paths and works under a GitHub Pages project URL.
