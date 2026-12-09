@@ -10,7 +10,15 @@ If you share a recording made from the online demo, follow the source license, i
 
 ## Run and publish
 
-No build or database is required. Serve this directory over HTTPS, or locally with `python3 -m http.server 8000` and visit `http://localhost:8000`. Camera access requires a secure context and user permission. On GitHub, enable Pages in repository settings, choose **Deploy from a branch**, and select the desired branch and root directory. The site uses relative paths and works under a GitHub Pages project URL. `npm run check` checks JavaScript syntax; no packages need to be installed.
+No build or database is required to run the site. Serve this directory over HTTPS, or locally with `python3 -m http.server 8000` and visit `http://localhost:8000`. Camera access requires a secure context and user permission. On GitHub, enable Pages in repository settings, choose **Deploy from a branch**, and select the desired branch and root directory. The site uses relative paths and works under a GitHub Pages project URL.
+
+## Testing and merge expectations
+
+With Node.js 24 and Python 3 installed, run `npm ci`, `npx playwright install chromium`, `npm run check`, and `npm test`. Playwright starts a local server on port 4173; the port must be free. Linux may also need `npx playwright install --with-deps chromium` to install browser system dependencies.
+
+The **Browser tests / Chromium playback** pull-request check runs syntax and browser tests. Tests generate a small video in the browser and intercept the online demo request, so they check decoding, rendering, recording and metadata without relying on Wikimedia availability. They also cover local-file playback, a simulated camera, permission denial, and a failed demo request. A repository administrator can make this check required in branch protection or a ruleset; the workflow alone does not enforce merge protection.
+
+Passing this check is not proof of real camera, network, codec, or surface-tracked AR support on an iPhone. Before a trial release, also test the online demo, recording downloads and camera permissions in Chrome on a physical iPhone over HTTPS. Surface-tracked AR is not implemented yet and cannot pass an AR acceptance test.
 
 ## Privacy and integration options
 
