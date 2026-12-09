@@ -48,6 +48,16 @@ The videos use a 10 FPS camera proxy at 1.4-1.6 meters above the floor and vary 
 
 Open `slam-ar-demo.html` over localhost or HTTPS to load a kitchen clip, mark the window corners, and see a green tracked overlay with calibrated width and height in meters. Enter the window's known dimensions first; RGB video alone cannot recover metric scale.
 
+### Automatic household-object pseudo-labeling
+
+`tools/pseudo_label_home.py` runs Grounding DINO and SAM without manual labels. Grounding DINO proposes household-object boxes from text prompts, and the public SAM ViT checkpoint converts those boxes into masks. Install the CUDA dependencies from `requirements-slam.txt`, then run:
+
+```text
+python tools/pseudo_label_home.py --input-dir training/kitchen-video
+```
+
+The output is `training/pseudo-labels/annotations.json`. It is intended for automatic coaching of the SLAM/AR map; inspect confidence scores before using labels for supervised fine-tuning. SAM 3 remains an optional higher-capability replacement via `--sam-model facebook/sam3`, but its Hugging Face checkpoint is gated and requires approved access/token authentication.
+
 #### Fork, experiment, and contribute
 
 1. Fork the repository on GitHub, create a branch in your fork, and install the test dependencies using the commands below. To publish your own version, enable Pages in your fork's settings and select your branch and root directory.
