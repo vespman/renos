@@ -1,0 +1,10 @@
+node_modules/
+test-results/
+playwright-report/
+.venv-slam/
+training/kitchen-video/
+training/kitchen/
+training/kitchen-loop/
+training/pseudo-labels/
+training/pseudo-labels-smoke/
+training/private-coaching/

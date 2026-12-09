@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="Explore a brighter home with a private, on-device renovation preview.">
+  <title>Renos — see the possibility</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top"><span class="brand-mark">r.</span> renos<span class="brand-dot">.</span></a>
+    <span class="top-note"><span class="privacy-dot"></span> Your space stays yours</span>
+  </header>
+
+  <main id="top">
+    <section class="intro">
+      <div>
+        <p class="eyebrow"><span></span> A LITTLE MORE ROOM TO IMAGINE</p>
+        <h1>A fresh perspective<br>on <em>home.</em></h1>
+        <p class="intro-copy">Walk through your space, play with color and light, and start dreaming up what comes next.</p>
+      </div>
+      <div class="intro-aside"><span>01 / 03</span><p>Your ideas.<br>Your space.<br>Your device.</p></div>
+    </section>
+
+    <section class="workspace" aria-label="Remodel preview studio">
+      <div class="preview-column">
+        <div class="section-heading">
+          <div><p class="eyebrow">YOUR LIVE CANVAS</p><h2>Look around</h2></div>
+          <span class="live-label"><span></span> LIVE PREVIEW</span>
+        </div>
+        <div class="viewfinder" id="viewfinder">
+          <video id="camera" autoplay playsinline muted hidden></video>
+          <canvas id="preview" aria-label="Video preview. Tap to mark corners of a surface." hidden></canvas>
+          <div class="empty-state" id="empty-state">
+            <div class="frame-icon"><span>✳</span></div>
+            <h3>Let's see your space</h3>
+            <p>Turn on your camera to start exploring.<br>Your video never leaves this device.</p>
+            <button class="button button-light" id="start-camera" type="button">Start camera <span>↗</span></button>
+            <button class="button button-light" id="start-demo" type="button">Try an online demo <span>↗</span></button>
+            <label class="file-label" for="video-file">Or choose a video from your device</label>
+            <input id="video-file" type="file" accept="video/*">
+          </div>
+          <div class="viewfinder-bottom" id="viewfinder-bottom" hidden><span>✳ &nbsp; YOUR SPACE, REIMAGINED</span><span id="camera-status">CAMERA ON</span></div>
+        </div>
+        <div class="preview-footer">
+          <p id="status" role="status" aria-live="polite">Ready when you are. Camera access requires HTTPS or localhost.</p>
+          <button class="text-button" id="stop-camera" type="button" disabled>Stop preview ↗</button>
+        </div>
+        <p class="demo-credit">Online demo: <a href="https://commons.wikimedia.org/wiki/File:Guildhall_City_of_London_England_interior_walkaround_video.webm" target="_blank" rel="noopener noreferrer">Guildhall interior walkthrough</a> by <a href="https://commons.wikimedia.org/wiki/User:Acabashi" target="_blank" rel="noopener noreferrer">Acabashi</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. A public building, not a home. Loading it contacts Wikimedia and may use substantial data.</p>
+        <div class="capture-bar">
+          <div><strong>Keep the inspiration</strong><p>Save a video and a separate edit-metadata file to your device. No audio is recorded.</p><p><a href="wall.html">Try a post-capture single-wall glowup ↗</a></p></div>
+          <button class="button button-dark" id="record" type="button" disabled><span class="record-dot"></span> Start recording</button>
+        </div>
+      </div>
+
+      <aside class="controls" aria-label="Preview controls">
+        <div class="controls-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2>The details</h2></div><span class="sparkle">✳</span></div>
+        <div class="control-block">
+          <div class="control-title"><span>01</span><h3>Set the light</h3></div>
+          <p>Let a little more light in.</p>
+          <label for="brightness">Brightness <output id="brightness-value">115%</output></label>
+          <input id="brightness" type="range" min="70" max="160" value="115">
+          <label for="saturation">Color richness <output id="saturation-value">105%</output></label>
+          <input id="saturation" type="range" min="0" max="160" value="105">
+        </div>
+        <div class="control-block">
+          <div class="control-title"><span>02</span><h3>Imagine a color</h3></div>
+          <p>Tap at least three corners on the preview, then fill the shape. Re-select it when you move.</p>
+          <div class="color-row">
+            <label for="paint">Paint color</label>
+            <input id="paint" type="color" value="#e7d8ba">
+          </div>
+          <label for="opacity">Color strength <output id="opacity-value">35%</output></label>
+          <input id="opacity" type="range" min="0" max="80" value="35">
+          <div class="surface-actions">
+            <button class="button button-outline" id="fill-surface" type="button" disabled>Fill surface</button>
+            <button class="text-button" id="clear-surface" type="button" disabled>Clear</button>
+          </div>
+          <p class="fine-print">A manual 2D color sketch, not tracked AR. It won't follow surfaces or account for objects and shadows.</p>
+        </div>
+        <div class="privacy-card"><span>✳</span><p><strong>Designed for your privacy.</strong><br>Processing happens in your browser. Nothing is uploaded or saved automatically.</p></div>
+      </aside>
+    </section>
+
+    <section class="inspiration" id="inspiration">
+      <div class="inspiration-heading">
+        <div><p class="eyebrow"><span></span> A FEW IDEAS TO GET YOU STARTED</p><h2>Find your kind of <em>beautiful.</em></h2></div>
+        <p>Explore a few places to begin. Choose a room to tailor these suggestions to your interests.</p>
+      </div>
+      <div class="interest-row"><label for="interest">I'm dreaming about</label><select id="interest"><option value="all">The whole house</option><option value="bathroom">A bathroom</option><option value="kitchen">A kitchen</option></select><span>Chosen by you, on this device only.</span></div>
+      <div class="product-grid">
+        <article class="product-card" data-room="bathroom"><div class="product-art bath-art"><span>01 / BATHROOM</span><div class="art-shape">✳</div></div><div class="product-info"><p class="eyebrow">A MOMENT OF CALM</p><h3>A brighter bathroom</h3><p>Explore fixtures and finishes for a daily reset.</p><a href="https://www.kohler.com/en/products" target="_blank" rel="noopener noreferrer">Explore Kohler products ↗</a></div></article>
+        <article class="product-card" data-room="kitchen"><div class="product-art kitchen-art"><span>02 / KITCHEN</span><div class="art-shape">⌂</div></div><div class="product-info"><p class="eyebrow">THE HEART OF HOME</p><h3>A kitchen that inspires</h3><p>Discover appliances for the way you live.</p><a href="https://www.geappliances.com/" target="_blank" rel="noopener noreferrer">Explore GE Appliances ↗</a></div></article>
+      </div>
+      <p class="disclosure">These are example links, not paid ads or personalized endorsements. Renos does not access Facebook likes or search history.</p>
+    </section>
+  </main>
+  <footer><a class="brand" href="#top"><span class="brand-mark">r.</span> renos<span class="brand-dot">.</span></a><p>A little imagination goes a long way.</p><span>MADE FOR THE PLACE YOU CALL HOME ✳</span></footer>
+</body>
+</html>

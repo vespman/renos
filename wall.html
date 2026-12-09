@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Single-wall glowup — Renos</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="wall-tracker.js" defer></script>
+  <script src="wall.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">r.</span> renos<span class="brand-dot">.</span></a><span class="top-note">Local, experimental processing</span></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">POST-CAPTURE GLOWUP</p><h1>One wall. <em>New possibilities.</em></h1><p class="intro-copy">Choose a short video (up to 15 seconds), then mark four wall corners on the first frame. Select a color before rendering.</p></div></section>
+    <section class="workspace">
+      <div class="preview-column">
+        <div class="section-heading"><h2>Choose your wall</h2></div>
+        <label for="wall-file">Video from your device</label>
+        <input id="wall-file" type="file" accept="video/*">
+        <video id="wall-video" playsinline muted hidden></video>
+        <div class="viewfinder wall-view"><canvas id="wall-canvas" aria-label="First video frame; click four wall corners in order" hidden></canvas><p id="wall-placeholder">Choose a short, well-lit video to begin.</p></div>
+        <p id="wall-status" role="status" aria-live="polite">No video selected. Nothing is uploaded.</p>
+        <div class="surface-actions"><button class="button button-outline" id="wall-clear" type="button" disabled>Clear corners</button><button class="button button-dark" id="wall-render" type="button" disabled>Render glowup</button></div>
+      </div>
+      <aside class="controls">
+        <h2>Glowup options</h2>
+        <div class="control-block"><label for="wall-style">Style</label><select id="wall-style"><option value="natural">Natural</option><option value="sunlit">Sunlit city</option></select>
+          <p>Sunlit city adds a warm, saturated game-like look; it uses no third-party textures.</p>
+          <div class="color-row"><label for="wall-color">Paint color</label><input id="wall-color" type="color" value="#e7d8ba"></div>
+          <label for="wall-opacity">Color strength</label><input id="wall-opacity" type="range" min="0" max="80" value="35">
+        </div>
+        <p>Use a textured, unobstructed wall and move slowly. Mark corners in order around the wall. The wall should stay visible throughout the clip.</p>
+        <p class="fine-print">Experimental: follows one textured patch by screen translation only. It cannot handle perspective changes, occlusion, lighting changes, or room mapping. It is not SLAM or automatic wall detection. If tracking is uncertain, rendering stops and no video is saved.</p>
+        <p><a href="verify.html">Run on-device tracker checks ↗</a></p>
+        <a href="index.html">← Back to live preview</a>
+      </aside>
+    </section>
+  </main>
+</body>
+</html>
