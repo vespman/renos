@@ -24,7 +24,7 @@ The site and tracker are client-side JavaScript; no API key or server is needed.
 2. Change the tracker or renderer in your fork. Add synthetic, reproducible cases in `tests/wall-tracker.test.js` and browser coverage in `tests/wall.spec.js`, including tracking loss and cases where an incorrect overlay must not be saved. Run `npm run check` and `npm test`; describe accuracy, performance, and known failure cases, including physical iPhone Chrome results when available.
 3. If you want to share an improvement, open a pull request from your fork to the original repository. Improvements remain in your fork until reviewed and merged; forks do not automatically exchange code, tracking results, or videos.
 
-Do not commit home videos, generated glowups, personal metadata, or credentials to a public fork. Use synthetic fixtures or media you have permission to share, with any required attribution. The repository currently has no explicit open-source license; GitHub's fork feature does not itself grant a general license to reuse or redistribute the code outside GitHub. The owner should choose and add a license before offering broader remix rights. Third-party media retains its own license.
+Do not commit home videos, generated glowups, personal metadata, or credentials to a public fork. Use synthetic fixtures or media you have permission to share, with any required attribution. Renos code and documentation are available under the [MIT License](LICENSE); preserve its copyright and permission notice when redistributing. Third-party media retains its own license.
 
 ## Run and publish
 
