@@ -33,19 +33,23 @@
         </div>
         <div class="viewfinder" id="viewfinder">
           <video id="camera" autoplay playsinline muted hidden></video>
-          <canvas id="preview" aria-label="Camera preview. Tap to mark corners of a surface." hidden></canvas>
+          <canvas id="preview" aria-label="Video preview. Tap to mark corners of a surface." hidden></canvas>
           <div class="empty-state" id="empty-state">
             <div class="frame-icon"><span>✳</span></div>
             <h3>Let's see your space</h3>
             <p>Turn on your camera to start exploring.<br>Your video never leaves this device.</p>
             <button class="button button-light" id="start-camera" type="button">Start camera <span>↗</span></button>
+            <button class="button button-light" id="start-demo" type="button">Try an online demo <span>↗</span></button>
+            <label class="file-label" for="video-file">Or choose a video from your device</label>
+            <input id="video-file" type="file" accept="video/*">
           </div>
           <div class="viewfinder-bottom" id="viewfinder-bottom" hidden><span>✳ &nbsp; YOUR SPACE, REIMAGINED</span><span id="camera-status">CAMERA ON</span></div>
         </div>
         <div class="preview-footer">
           <p id="status" role="status" aria-live="polite">Ready when you are. Camera access requires HTTPS or localhost.</p>
-          <button class="text-button" id="stop-camera" type="button" disabled>Turn off camera ↗</button>
+          <button class="text-button" id="stop-camera" type="button" disabled>Stop preview ↗</button>
         </div>
+        <p class="demo-credit">Online demo: <a href="https://commons.wikimedia.org/wiki/File:Guildhall_City_of_London_England_interior_walkaround_video.webm" target="_blank" rel="noopener noreferrer">Guildhall interior walkthrough</a> by <a href="https://commons.wikimedia.org/wiki/User:Acabashi" target="_blank" rel="noopener noreferrer">Acabashi</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. A public building, not a home. Loading it contacts Wikimedia and may use substantial data.</p>
         <div class="capture-bar">
           <div><strong>Keep the inspiration</strong><p>Save a video and a separate edit-metadata file to your device. No audio is recorded.</p></div>
           <button class="button button-dark" id="record" type="button" disabled><span class="record-dot"></span> Start recording</button>

@@ -6,12 +6,16 @@ const canvas = $("preview");
 const context = canvas.getContext("2d");
 const status = $("status");
 const startButton = $("start-camera");
+const demoButton = $("start-demo");
+const fileInput = $("video-file");
 const stopButton = $("stop-camera");
 const recordButton = $("record");
 const fillButton = $("fill-surface");
 const clearButton = $("clear-surface");
 const controls = ["brightness", "saturation", "paint", "opacity"];
 let stream = null;
+let source = null;
+let localVideoUrl = null;
 let animation = null;
 let points = [];
 let filled = false;
@@ -39,12 +43,12 @@ function logEdit() {
 }
 
 function updateSurfaceButtons() {
-  fillButton.disabled = !stream || points.length < 3 || filled;
+  fillButton.disabled = !source || points.length < 3 || filled;
   clearButton.disabled = !points.length;
 }
 
 function draw() {
-  if (!stream) return;
+  if (!source) return;
   if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
     if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
       canvas.width = video.videoWidth;
@@ -83,46 +87,85 @@ function draw() {
   animation = requestAnimationFrame(draw);
 }
 
-startButton.addEventListener("click", async () => {
-  if (starting || stream) return;
-  if (!navigator.mediaDevices?.getUserMedia) {
+async function startPreview(kind, file) {
+  if (starting || source || recorder) return;
+  if (kind === "camera" && !navigator.mediaDevices?.getUserMedia) {
     status.textContent = "Camera access is unavailable. Use HTTPS or localhost in a supported browser.";
     return;
   }
   starting = true;
   startButton.disabled = true;
+  demoButton.disabled = true;
+  fileInput.disabled = true;
   let newStream;
   try {
-    newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-    video.srcObject = newStream;
+    if (kind === "camera") {
+      newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      video.srcObject = newStream;
+    } else {
+      video.loop = true;
+      if (kind === "demo") {
+        video.crossOrigin = "anonymous";
+        video.src = "https://upload.wikimedia.org/wikipedia/commons/f/f1/Guildhall_City_of_London_England_interior_walkaround_video.webm";
+      } else {
+        localVideoUrl = URL.createObjectURL(file);
+        video.src = localVideoUrl;
+      }
+    }
     await video.play();
     stream = newStream;
-    stream.getVideoTracks().forEach((track) => track.addEventListener("ended", stopCamera));
+    source = kind;
+    if (stream) stream.getVideoTracks().forEach((track) => track.addEventListener("ended", stopPreview));
     $("empty-state").hidden = true;
     canvas.hidden = false;
     $("viewfinder-bottom").hidden = false;
+    $("camera-status").textContent = kind === "camera" ? "CAMERA ON" : "VIDEO DEMO";
     stopButton.disabled = false;
     const recordingUnsupported = typeof MediaRecorder === "undefined" || !canvas.captureStream;
     recordButton.disabled = recordingUnsupported || !!recorder;
     status.textContent = recordingUnsupported
-      ? "Camera is on. Video recording is not supported in this browser."
-      : "Camera is on. Tap the preview to mark a surface.";
+      ? "Preview is on. Video recording is not supported in this browser."
+      : "Preview is on. Tap to mark a surface.";
     draw();
   } catch (error) {
     if (newStream) newStream.getTracks().forEach((track) => track.stop());
     video.srcObject = null;
-    status.textContent = "Could not start the camera. Check camera permissions and try again.";
+    video.removeAttribute("src");
+    video.removeAttribute("crossorigin");
+    video.loop = false;
+    video.load();
+    if (localVideoUrl) URL.revokeObjectURL(localVideoUrl);
+    localVideoUrl = null;
+    status.textContent = kind === "camera"
+      ? "Could not start the camera. Check camera permissions and try again."
+      : "Could not load this video. Check your connection or video format and try another file.";
   } finally {
     starting = false;
     startButton.disabled = false;
+    demoButton.disabled = false;
+    fileInput.disabled = false;
+    fileInput.value = "";
   }
+}
+startButton.addEventListener("click", () => startPreview("camera"));
+demoButton.addEventListener("click", () => startPreview("demo"));
+fileInput.addEventListener("change", () => {
+  if (fileInput.files.length) startPreview("file", fileInput.files[0]);
 });
 
-function stopCamera() {
+function stopPreview() {
   if (recorder && recorder.state === "recording") recorder.stop();
   if (stream) stream.getTracks().forEach((track) => track.stop());
   stream = null;
+  source = null;
+  video.pause();
   video.srcObject = null;
+  video.removeAttribute("src");
+  video.removeAttribute("crossorigin");
+  video.loop = false;
+  video.load();
+  if (localVideoUrl) URL.revokeObjectURL(localVideoUrl);
+  localVideoUrl = null;
   cancelAnimationFrame(animation);
   points = [];
   filled = false;
@@ -132,12 +175,18 @@ function stopCamera() {
   stopButton.disabled = true;
   recordButton.disabled = true;
   updateSurfaceButtons();
-  status.textContent = "Camera is off. Your preview was not uploaded or saved automatically.";
+  status.textContent = "Preview stopped. Your video was not uploaded or saved automatically.";
 }
-stopButton.addEventListener("click", stopCamera);
+stopButton.addEventListener("click", stopPreview);
+video.addEventListener("error", () => {
+  if (source && source !== "camera") {
+    stopPreview();
+    status.textContent = "Video playback failed. Check your connection or try another file.";
+  }
+});
 
 canvas.addEventListener("click", (event) => {
-  if (!stream || filled) return;
+  if (!source || filled) return;
   const rect = canvas.getBoundingClientRect();
   points.push({ x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height });
   updateSurfaceButtons();
@@ -177,8 +226,9 @@ recordButton.addEventListener("click", () => {
     recordButton.disabled = true;
     return;
   }
-  if (!stream || recorder) return;
+  if (!source || recorder) return;
   try {
+    const recordedSource = source;
     recordingCanvasStream = canvas.captureStream(30);
     recorder = new MediaRecorder(recordingCanvasStream);
     chunks = [];
@@ -196,13 +246,20 @@ recordButton.addEventListener("click", () => {
         const extension = mimeType.includes("mp4") ? "mp4" : "webm";
         const name = `renos-tour-${new Date().toISOString().replace(/[:.]/g, "-")}`;
         download(new Blob(chunks, { type: mimeType }), `${name}.${extension}`);
-        download(new Blob([JSON.stringify({ version: 1, video: `${name}.${extension}`, edits: events }, null, 2)], { type: "application/json" }), `${name}.json`);
+        const attribution = recordedSource === "demo" ? {
+          title: "Guildhall City of London England interior walkaround video",
+          author: "Acabashi",
+          source: "https://commons.wikimedia.org/wiki/File:Guildhall_City_of_London_England_interior_walkaround_video.webm",
+          license: "https://creativecommons.org/licenses/by-sa/4.0/",
+          changes: "Video preview with brightness, saturation and optional paint overlay; audio removed."
+        } : undefined;
+        download(new Blob([JSON.stringify({ version: 1, video: `${name}.${extension}`, source: recordedSource, attribution, edits: events }, null, 2)], { type: "application/json" }), `${name}.json`);
         status.textContent = "Recording finished. Your browser will download the video and edit metadata separately; allow multiple downloads if prompted.";
       }
       recordingCanvasStream.getTracks().forEach((track) => track.stop());
       recorder = null;
       recordButton.textContent = "Start recording";
-      recordButton.disabled = !stream;
+      recordButton.disabled = !source;
     }, { once: true });
     recorder.start();
     recordingStarted = performance.now();
