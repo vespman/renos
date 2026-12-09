@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "check": "node --check app.js && node --check wall.js && node --check wall-tracker.js && node --check slam-ar.js && node --check slam-ar-demo.js && node --check wireframe-pointcloud.js && node --check verify.js",
-    "test": "node --test tests/wall-tracker.test.js tests/kitchen-training.test.js tests/kitchen-video.test.js tests/slam-ar.test.js tests/wireframe-pointcloud.test.js && playwright test",
+    "check": "node --check app.js && node --check wall.js && node --check wall-tracker.js && node --check slam-ar.js && node --check slam-ar-demo.js && node --check wireframe-pointcloud.js && node --check local-file-log.js && node --check verify.js",
+    "test": "node --test tests/wall-tracker.test.js tests/kitchen-training.test.js tests/kitchen-video.test.js tests/slam-ar.test.js tests/wireframe-pointcloud.test.js tests/local-file-log.test.js && playwright test",
     "train:kitchen": "node tools/kitchen-training.js",
     "train:kitchen:video": "node tools/kitchen-video.js"
   },

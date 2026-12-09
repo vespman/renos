@@ -50,6 +50,8 @@ Open `slam-ar-demo.html` over localhost or HTTPS to load a kitchen clip, mark th
 
 The same demo can download `window-wireframe-pointcloud.json`. This versioned JavaScript metadata contains calibrated 3D-in-plane points in meters, wireframe edges, the window surface definition, and per-frame tracker observations. Pass it to the private pseudo-label pipeline with `--wireframe path\to\window-wireframe-pointcloud.json`; the ML annotations and local registry will retain the geometry for object-to-surface alignment.
 
+The demo also includes `local-file-log.js`, a browser-only metadata logger. It stores session, wireframe, tracking, and export events in local browser storage and can download them as JSONL with **Download local training log**. It never uploads frames, masks, point clouds, or coaching events; browser storage and download behavior depend on the user's browser settings.
+
 ### Automatic household-object pseudo-labeling
 
 `tools/pseudo_label_home.py` runs Grounding DINO and SAM without manual labels. Grounding DINO proposes household-object boxes from text prompts, and the public SAM ViT checkpoint converts those boxes into masks. Install the CUDA dependencies from `requirements-slam.txt`, then run:

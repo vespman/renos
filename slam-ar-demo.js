@@ -9,6 +9,7 @@ const placeholder = document.getElementById("slam-placeholder");
 const widthInput = document.getElementById("window-width");
 const heightInput = document.getElementById("window-height");
 const wireframeDownload = document.getElementById("wireframe-download");
+const logDownload = document.getElementById("log-download");
 let sourceUrl = null;
 let ready = false;
 let corners = [];
@@ -16,6 +17,8 @@ let tracker = null;
 let referenceSize = null;
 let running = false;
 let wireframe = null;
+const log = new LocalFileLog.LocalFileLog({ scope: "slam-ar-window-coaching" });
+let lastLoggedTime = -1;
 
 function drawCorners() {
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -45,6 +48,12 @@ function drawCorners() {
     link.download = "window-wireframe-pointcloud.json";
     link.click();
     URL.revokeObjectURL(url);
+    log.append("wireframe_exported", { points: wireframe.points.length, observations: wireframe.observations.length });
+  });
+
+  logDownload.addEventListener("click", () => {
+    log.append("training_log_exported", { records: log.records.length });
+    log.download();
   });
 }
 
@@ -54,6 +63,12 @@ function transformed(point, matrix) {
     y: matrix[1] * point.x + matrix[3] * point.y + matrix[5]
   };
   wireframe = WireframePointCloud.createWindow(Number(widthInput.value), Number(heightInput.value));
+  log.append("wireframe_created", {
+    points: wireframe.points.length,
+    surfaces: wireframe.surfaces.length,
+    widthMeters: Number(widthInput.value),
+    heightMeters: Number(heightInput.value)
+  });
   wireframeDownload.disabled = false;
 }
 
@@ -97,11 +112,16 @@ function render() {
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
   const pose = tracker && SlamAR.update(tracker, context.getImageData(0, 0, canvas.width, canvas.height));
   if (pose) {
+    const timeMs = Math.round(video.currentTime * 1000);
     WireframePointCloud.addObservation(wireframe, {
-      timeMs: video.currentTime * 1000,
+      timeMs,
       inliers: pose.inliers.length,
       matrix: pose.matrix
     });
+    if (timeMs !== lastLoggedTime) {
+      log.append("tracking_observation", { timeMs, inliers: pose.inliers.length, matches: pose.matches.length });
+      lastLoggedTime = timeMs;
+    }
     drawOverlay(pose);
   }
   else status.textContent = "Tracking lost. Stop and choose a steadier clip with visible window texture.";
